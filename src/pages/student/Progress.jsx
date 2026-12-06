@@ -3,24 +3,32 @@
 // Career preparation tracker (route "/student/progress").
 //
 // Data: one record per student in localStorage (storage.js):
-//   { studentId, careerId, completedMilestones: [milestoneId, ...] }
+//   { studentId, careerId, completedMilestones: [milestoneId, ...],
+//     resumeAnalysis?: { ...result of the resume skill match... } }
 // The milestones come from PREPARATION_MILESTONES in data/demoData.js and
 // are the same for every career. The dashboard and the Recommendations page
 // read and write the same record.
 //
 // Views:
 //   picker  - choose a career goal (ranked by suitability when data exists)
-//   tracker - tick off milestones, see skills to build and suggested courses
+//   tracker - resume skill match, milestones, skills to build and courses
+//
+// Resume skill match: once a career is chosen, the student can upload a
+// resume (components/ResumeMatch.jsx). The RESULT is saved on the same
+// record as `resumeAnalysis`. Choosing a different career replaces the record
+// (see applyCareer), which also clears the old resume result, because the
+// match is specific to one career.
 // ---------------------------------------------------------------------------
 
 import { useMemo, useState } from 'react';
-import { Target, Trophy, RefreshCw, Check, ArrowLeft } from 'lucide-react';
+import { Target, Trophy, RefreshCw, Check, ArrowLeft, FileText } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getProgress, saveProgress, getCareers, getCourses, getProfile } from '../../services/storage';
 import { getRecommendationsForStudent, getSuitabilityInfo } from '../../services/recommendationEngine';
 import { getCareerCourses, getSkillLabel } from '../../data/careers';
 import { PREPARATION_MILESTONES } from '../../data/demoData';
+import ResumeMatch from '../../components/ResumeMatch';
 import {
   PageHeader,
   Card,
@@ -65,6 +73,7 @@ export default function Progress() {
   // ---------- Choosing a career ----------
 
   const applyCareer = (careerToTrack) => {
+    // A new record: milestones and any resume result belong to the old career.
     const saved = saveProgress({ studentId: user.id, careerId: careerToTrack.id, completedMilestones: [] });
     setRecord(saved);
     setChoosing(false);
@@ -170,7 +179,7 @@ export default function Progress() {
           title="Change your career goal?"
           message={
             pendingCareer
-              ? `Switching to ${pendingCareer.title} will reset the milestones you have ticked for ${career ? career.title : 'your current goal'}.`
+              ? `Switching to ${pendingCareer.title} will reset the milestones you have ticked and your resume result for ${career ? career.title : 'your current goal'}.`
               : ''
           }
           confirmLabel="Switch goal"
@@ -196,6 +205,7 @@ export default function Progress() {
     const next = wasDone
       ? record.completedMilestones.filter((id) => id !== milestoneId)
       : [...record.completedMilestones, milestoneId];
+    // The spread keeps every other field of the record, including resumeAnalysis.
     const saved = saveProgress({ ...record, completedMilestones: next });
     setRecord(saved);
 
@@ -203,7 +213,29 @@ export default function Progress() {
     if (nowComplete && !wasDone) toast.success('All milestones complete. Great work!');
   };
 
-  // Required skills split by what the student already has.
+  // ---------- Resume skill match ----------
+
+  // Only a result made for the career being tracked counts.
+  const resumeAnalysis =
+    record.resumeAnalysis && record.resumeAnalysis.careerId === career.id ? record.resumeAnalysis : null;
+
+  // Both handlers re-read the stored record first, so a milestone ticked while
+  // a resume was being read is not lost.
+  const handleResumeAnalysed = (analysis) => {
+    const latest = getProgress(user.id);
+    if (!latest || latest.careerId !== analysis.careerId) return; // the goal changed while reading
+    setRecord(saveProgress({ ...latest, resumeAnalysis: analysis }));
+  };
+
+  const handleResumeRemoved = () => {
+    const latest = getProgress(user.id);
+    if (!latest) return;
+    const next = { ...latest };
+    delete next.resumeAnalysis;
+    setRecord(saveProgress(next));
+  };
+
+  // Required skills split by what the student already has (from the profile).
   const requiredIds = career.requiredSkills || [];
   const haveSkills = requiredIds.filter((id) => (profile.skills || []).includes(id));
   const missingSkills = requiredIds.filter((id) => !(profile.skills || []).includes(id));
@@ -238,6 +270,17 @@ export default function Progress() {
           value={`${haveSkills.length} / ${requiredIds.length}`}
           hint={suitability !== undefined ? `Your suitability: ${suitability}%` : 'Required for this career'}
         />
+        <StatCard
+          icon={FileText}
+          tone="info"
+          label="Resume match"
+          value={resumeAnalysis ? `${resumeAnalysis.matchPercent}%` : 'Not checked'}
+          hint={
+            resumeAnalysis
+              ? `${resumeAnalysis.matched.length} of ${resumeAnalysis.totalSkills} skills found`
+              : 'Upload your resume below'
+          }
+        />
       </div>
 
       {percent === 100 && (
@@ -246,6 +289,17 @@ export default function Progress() {
           steps.
         </Alert>
       )}
+
+      {/* ---------- Resume skill match ---------- */}
+      <div className="mb-3">
+        <ResumeMatch
+          key={career.id}
+          career={career}
+          analysis={resumeAnalysis}
+          onAnalysed={handleResumeAnalysed}
+          onRemove={handleResumeRemoved}
+        />
+      </div>
 
       <div className="two-col">
         {/* ---------- Milestones ---------- */}
@@ -275,6 +329,7 @@ export default function Progress() {
         <div className="flex flex-col gap-2">
           <Card
             title="Skills for this career"
+            subtitle="Based on the skills you selected on your profile"
             actions={
               missingSkills.length > 0 && (
                 <Button to="/student/profile" variant="ghost" size="sm">
