@@ -1,0 +1,136 @@
+flowchart LR
+    %% ---------------------------------------------------------------
+    %% PathWise use case diagram (frontend only, data in localStorage).
+    %% Solid lines  : actor takes part in the use case
+    %% Dashed arrow : include (base -> included) or extend (extension -> base)
+    %% ---------------------------------------------------------------
+
+    Student["Student"]
+    Counsellor["Counsellor"]
+    Administrator["Administrator"]
+
+    subgraph PathWiseSystem["PathWise System"]
+
+        subgraph SharedUC["Shared functions"]
+            UC_Login(["Log in"])
+            UC_Notify(["View Notifications"])
+            UC_UML(["View System Design and UML Diagrams"])
+        end
+
+        subgraph StudentUC["Student functions"]
+            UC_Register(["Register Account"])
+            UC_Profile(["Manage Personal Profile"])
+            UC_Marks(["Enter Academic Marks"])
+            UC_IntSkills(["Add Interests and Skills"])
+            UC_Assess(["Complete Assessments"])
+            UC_Apt(["Answer Aptitude Questions"])
+            UC_Pers(["Answer Personality Statements"])
+            UC_Results(["View Assessment Results"])
+            UC_Recs(["View Career Recommendations"])
+            UC_Calc(["Calculate Career Suitability"])
+            UC_Explore(["Explore Careers, Courses and Colleges"])
+            UC_ViewCouns(["View Counsellor Profiles"])
+            UC_Book(["Book Counselling Appointment"])
+            UC_Avail(["Check Counsellor Availability"])
+            UC_Track(["Track Appointment Status"])
+            UC_Cancel(["Cancel Appointment"])
+            UC_History(["View Counselling History"])
+            UC_Prep(["Track Career Preparation"])
+        end
+
+        subgraph CounsellorUC["Counsellor functions"]
+            UC_CProfile(["Manage Counsellor Profile"])
+            UC_Students(["View Registered Students"])
+            UC_SAcad(["View Student Academic Profile"])
+            UC_SRes(["Review Student Assessment Results"])
+            UC_SRec(["View Student Career Recommendations"])
+            UC_SProg(["Track Student Progress"])
+            UC_Review(["Review Appointment Request"])
+            UC_Approve(["Approve Request"])
+            UC_Reject(["Reject Request"])
+            UC_Sessions(["Manage Counselling Sessions"])
+            UC_Notes(["Add Counselling Notes"])
+        end
+
+        subgraph AdminUC["Administrator functions"]
+            UC_Dash(["View Statistics Dashboard"])
+            UC_MStud(["Manage Students"])
+            UC_MCouns(["Manage Counsellors"])
+            UC_MCar(["Manage Careers"])
+            UC_MCrs(["Manage Courses"])
+            UC_MApp(["Manage Appointments"])
+        end
+
+        NoteLogin["Every use case except Register Account and Log in requires a logged-in user"]
+    end
+
+    %% ---------- Student associations ----------
+    Student --- UC_Register
+    Student --- UC_Login
+    Student --- UC_Profile
+    Student --- UC_Assess
+    Student --- UC_Results
+    Student --- UC_Recs
+    Student --- UC_Explore
+    Student --- UC_ViewCouns
+    Student --- UC_Book
+    Student --- UC_Track
+    Student --- UC_History
+    Student --- UC_Prep
+    Student --- UC_Notify
+    Student --- UC_UML
+
+    %% ---------- Counsellor associations ----------
+    Counsellor --- UC_Login
+    Counsellor --- UC_CProfile
+    Counsellor --- UC_Students
+    Counsellor --- UC_SRes
+    Counsellor --- UC_SRec
+    Counsellor --- UC_SProg
+    Counsellor --- UC_Review
+    Counsellor --- UC_Sessions
+    Counsellor --- UC_Notify
+    Counsellor --- UC_UML
+
+    %% ---------- Administrator associations ----------
+    Administrator --- UC_Login
+    Administrator --- UC_Dash
+    Administrator --- UC_MStud
+    Administrator --- UC_MCouns
+    Administrator --- UC_MCar
+    Administrator --- UC_MCrs
+    Administrator --- UC_MApp
+    Administrator --- UC_Notify
+    Administrator --- UC_UML
+
+    %% ---------- Include relationships (base -> included) ----------
+    UC_Assess -.->|«include»| UC_Apt
+    UC_Assess -.->|«include»| UC_Pers
+    UC_Recs -.->|«include»| UC_Calc
+    UC_Book -.->|«include»| UC_Avail
+    UC_SAcad -.->|«include»| UC_Students
+
+    %% ---------- Extend relationships (extension -> base) ----------
+    UC_Marks -.->|«extend»| UC_Profile
+    UC_IntSkills -.->|«extend»| UC_Profile
+    UC_Results -.->|«extend»| UC_Assess
+    UC_Cancel -.->|«extend»| UC_Track
+    UC_Approve -.->|«extend»| UC_Review
+    UC_Reject -.->|«extend»| UC_Review
+    UC_Notes -.->|«extend»| UC_Sessions
+    UC_SRes -.->|«extend»| UC_SAcad
+    UC_SRec -.->|«extend»| UC_SAcad
+    UC_SProg -.->|«extend»| UC_SAcad
+
+    NoteLogin -.- UC_Login
+
+    %% ---------- Styling ----------
+    classDef actor fill:#0f1b4d,stroke:#0f1b4d,color:#ffffff,font-weight:bold
+    classDef note fill:#fef3c7,stroke:#d97706,color:#78350f
+    class Student,Counsellor,Administrator actor
+    class NoteLogin note
+
+    style SharedUC fill:#f8f9fd,stroke:#cfd5e6
+    style StudentUC fill:#eef2ff,stroke:#4f46e5
+    style CounsellorUC fill:#f3e8ff,stroke:#7c3aed
+    style AdminUC fill:#e0f2fe,stroke:#0369a1

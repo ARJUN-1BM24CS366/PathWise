@@ -1,0 +1,217 @@
+classDiagram
+    direction TB
+
+    %% ---------------------------------------------------------------
+    %% PathWise class diagram (frontend-only application)
+    %% All data lives in browser localStorage; there is no backend.
+    %% Attribute names match the objects stored by services/storage.js.
+    %% ---------------------------------------------------------------
+
+    class User {
+        <<abstract>>
+        +String id
+        +String name
+        +String email
+        +String password
+        +String role
+        +String phone
+        +String status
+        +String createdAt
+        +login(email, password) Result
+        +logout() void
+        +updateProfile(changes) Result
+        +changePassword(current, next) Result
+    }
+
+    class Student {
+        +completeProfile() void
+        +takeAssessment() AssessmentResult
+        +viewRecommendations() List~CareerRecommendation~
+        +exploreCareers() List~Career~
+        +bookAppointment(details) Appointment
+        +cancelAppointment(id) Result
+        +trackProgress(careerId) void
+    }
+
+    class Counsellor {
+        +String specialization
+        +String qualification
+        +int experienceYears
+        +String bio
+        +List~String~ availableDays
+        +viewStudentProfile(studentId) StudentProfile
+        +reviewResults(studentId) AssessmentResult
+        +respondToRequest(appointmentId, decision) Result
+        +manageSession(appointmentId) CounsellingSession
+        +addNote(sessionId, content) CounsellingNote
+    }
+
+    class Admin {
+        +manageUsers() void
+        +manageCareers() void
+        +manageCourses() void
+        +manageAppointments() void
+        +viewStatistics() void
+    }
+
+    class StudentProfile {
+        +String studentId
+        +String phone
+        +String dateOfBirth
+        +String gender
+        +String institution
+        +String educationLevel
+        +String city
+        +String about
+        +String careerGoal
+        +Object marks
+        +List~String~ interests
+        +List~String~ skills
+        +save() void
+        +getCompleteness() int
+    }
+
+    class Assessment {
+        +String type
+        +String title
+        +getQuestions() List~AssessmentQuestion~
+        +calculateScores(answers) Object
+        +submit(answers) AssessmentResult
+    }
+
+    class AssessmentQuestion {
+        +String id
+        +String dimensionOrTrait
+        +String text
+        +List~String~ options
+        +int correctIndex
+        +isCorrect(answer) boolean
+    }
+
+    class AssessmentResult {
+        +String id
+        +String studentId
+        +String completedAt
+        +Object aptitudeScores
+        +Object personalityScores
+        +getTopStrengths() List~String~
+    }
+
+    class Career {
+        +String id
+        +String title
+        +String category
+        +String description
+        +List~String~ requiredSkills
+        +List~String~ interests
+        +Object subjectWeights
+        +Object aptitudeWeights
+        +Object personalityWeights
+        +List~String~ courseIds
+        +getCourses() List~Course~
+    }
+
+    class CareerRecommendation {
+        +String careerId
+        +int suitability
+        +int rank
+        +Object breakdown
+        +String explanation
+        +List~String~ improvements
+        +calculateSuitability() int
+        +explain() String
+    }
+
+    class Course {
+        +String id
+        +String name
+        +String level
+        +String duration
+        +String description
+        +getRelatedCareers() List~Career~
+    }
+
+    class Appointment {
+        +String id
+        +String studentId
+        +String counsellorId
+        +String date
+        +String timeSlot
+        +String mode
+        +String topic
+        +String message
+        +String status
+        +String counsellorRemark
+        +String createdAt
+        +List~Object~ history
+        +isSlotAvailable() boolean
+        +canTransitionTo(status) boolean
+        +changeStatus(status, role) Result
+    }
+
+    class CounsellingSession {
+        +String id
+        +String appointmentId
+        +String studentId
+        +String counsellorId
+        +String startedAt
+        +String endedAt
+        +String status
+        +String summary
+        +start() void
+        +complete(summary) void
+        +updateSummary(text) void
+    }
+
+    class CounsellingNote {
+        +String id
+        +String sessionId
+        +String studentId
+        +String counsellorId
+        +String content
+        +boolean visibleToStudent
+        +String createdAt
+        +edit(content) void
+        +shareWithStudent() void
+    }
+
+    class Notification {
+        +String id
+        +String userId
+        +String type
+        +String message
+        +boolean read
+        +String createdAt
+        +markAsRead() void
+    }
+
+    %% ---------- Inheritance ----------
+    User <|-- Student
+    User <|-- Counsellor
+    User <|-- Admin
+
+    %% ---------- Composition (parts are deleted with the whole) ----------
+    Student "1" *-- "1" StudentProfile : owns
+    Appointment "1" *-- "0..1" CounsellingSession : starts
+    CounsellingSession "1" *-- "0..*" CounsellingNote : contains
+
+    %% ---------- Aggregation (parts exist independently) ----------
+    Assessment "1" o-- "1..*" AssessmentQuestion : includes
+    Career "0..*" o-- "0..*" Course : suggests
+
+    %% ---------- Associations ----------
+    Student "1" --> "0..*" AssessmentResult : completes
+    Assessment "1" --> "0..*" AssessmentResult : produces
+    Student "1" --> "0..*" CareerRecommendation : receives
+    CareerRecommendation "0..*" --> "1" Career : ranks
+    Student "1" --> "0..*" Appointment : books
+    Counsellor "1" --> "0..*" Appointment : handles
+    Counsellor "1" --> "0..*" CounsellingNote : writes
+    User "1" --> "0..*" Notification : receives
+
+    %% ---------- Dependencies (Admin manages catalogue and accounts) ----------
+    Admin ..> Student : manages
+    Admin ..> Counsellor : manages
+    Admin ..> Career : manages
+    Admin ..> Course : manages
+    Admin ..> Appointment : manages

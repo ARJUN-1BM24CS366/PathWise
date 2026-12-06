@@ -1,0 +1,88 @@
+flowchart TD
+    %% ---------------------------------------------------------------
+    %% PathWise student career guidance workflow (activity diagram).
+    %% Blue = student, purple = counsellor, grey = system,
+    %% yellow diamond = decision, dark circle = start / end.
+    %% ---------------------------------------------------------------
+
+    Start(("Start")) --> A1["Open PathWise and log in"]
+    A1 --> D1{"Valid email and password?"}
+    D1 -->|No| A1e["Show error message"]
+    A1e --> A1
+    D1 -->|Yes| D2{"Account active?"}
+    D2 -->|No| A2["Show deactivated account message"]
+    A2 --> Stop1(("End"))
+    D2 -->|Yes| A3["Open student dashboard"]
+
+    %% ---------- Profile completion ----------
+    A3 --> A4["Complete personal details"]
+    A4 --> A5["Enter academic marks"]
+    A5 --> D3{"All marks between 0 and 100?"}
+    D3 -->|No| A5e["Show validation error"]
+    A5e --> A5
+    D3 -->|Yes| A6["Save marks to localStorage"]
+
+    %% ---------- Interests and skills ----------
+    A6 --> A7["Select interests and skills"]
+    A7 --> D4{"Any interests or skills selected?"}
+    D4 -->|No| A7n["Continue with the data available"]
+    D4 -->|Yes| A7s["Save interests and skills"]
+    A7n --> A8
+    A7s --> A8
+
+    %% ---------- Assessment ----------
+    A8["Answer aptitude and personality questions"] --> D5{"All questions answered?"}
+    D5 -->|No| A8e["Highlight unanswered questions"]
+    A8e --> A8
+    D5 -->|Yes| A9["Score answers and save assessment result"]
+    A9 --> A10["Display assessment results"]
+    A10 --> D6{"Retake the assessment?"}
+    D6 -->|Yes| A8
+
+    %% ---------- Recommendations ----------
+    D6 -->|No| A11["Calculate career suitability"]
+    A11 --> A12["Display ranked career recommendations"]
+    A12 --> D7{"Want counselling guidance?"}
+    D7 -->|No| A13["Track career preparation independently"]
+    A13 --> Stop2(("End"))
+
+    %% ---------- Booking ----------
+    D7 -->|Yes| A14["Choose counsellor, date, time slot and mode"]
+    A14 --> D8{"Counsellor available and slot free?"}
+    D8 -->|No| A14e["Show availability error"]
+    A14e --> A14
+    D8 -->|Yes| A15["Create appointment: Requested"]
+    A15 --> A16["Notify counsellor"]
+
+    %% ---------- Counsellor review ----------
+    A16 --> A17["Counsellor reviews request: Pending"]
+    A17 --> D9{"Counsellor decision"}
+    D9 -->|Reject| A18["Reject with reason: Rejected"]
+    A18 --> A19["Notify student"]
+    A19 --> D10{"Book another appointment?"}
+    D10 -->|Yes| A14
+    D10 -->|No| Stop3(("End"))
+
+    %% ---------- Counselling session ----------
+    D9 -->|Approve| A20["Approve and schedule: Approved, Scheduled"]
+    A20 --> D11{"Student cancels?"}
+    D11 -->|Yes| A21["Appointment Cancelled and counsellor notified"]
+    A21 --> Stop4(("End"))
+    D11 -->|No| A22["Start counselling session: In Progress"]
+    A22 --> A23["Counsellor adds counselling notes"]
+    A23 --> A24["Complete session: Completed"]
+    A24 --> A25["Student receives career guidance and reads counselling history"]
+    A25 --> Stop5(("End"))
+
+    %% ---------- Styling ----------
+    classDef student fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+    classDef counsellor fill:#f3e8ff,stroke:#7c3aed,color:#3b0764
+    classDef system fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef terminal fill:#0f1b4d,stroke:#0f1b4d,color:#ffffff
+
+    class A1,A3,A4,A5,A7,A8,A14,A13 student
+    class A17,A18,A20,A22,A23,A24 counsellor
+    class A1e,A2,A5e,A6,A7n,A7s,A8e,A9,A10,A11,A12,A14e,A15,A16,A19,A21,A25 system
+    class D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11 decision
+    class Start,Stop1,Stop2,Stop3,Stop4,Stop5 terminal

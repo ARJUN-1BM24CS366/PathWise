@@ -1,0 +1,82 @@
+sequenceDiagram
+    autonumber
+
+    %% ---------------------------------------------------------------
+    %% PathWise sequence diagram: assessment and career recommendation.
+    %% Every participant runs in the browser (frontend only, no server).
+    %% Message names match the real code (see the "Where this appears
+    %% in the code" panel on the UML page).
+    %% ---------------------------------------------------------------
+
+    actor S as Student
+    participant UI as React UI
+    participant Auth as Auth Context
+    participant Assess as Assessment Component
+    participant Rec as Recommendation Service
+    participant LS as localStorage
+
+    %% ---------- 1. Opening the assessment page ----------
+    rect rgb(238, 242, 255)
+        S->>UI: Open the Assessment page
+        UI->>Auth: useAuth() asks for the logged-in user
+        Auth->>LS: Read the saved session id and user record
+        LS-->>Auth: User record
+        alt No valid session or account deactivated
+            Auth-->>UI: user is null
+            UI-->>S: Redirect to the Login page
+        else Session is valid
+            Auth-->>UI: user with id and role
+            UI->>Assess: Render Assessment for this student
+        end
+    end
+
+    %% ---------- 2. Loading earlier attempts ----------
+    rect rgb(243, 232, 255)
+        Assess->>LS: getResultsForStudent(studentId)
+        LS-->>Assess: Earlier attempts, newest first
+        alt Student has no earlier result
+            Assess-->>S: Show the introduction and Start button
+        else Student already has results
+            Assess-->>S: Show the latest results and Retake button
+        end
+    end
+
+    %% ---------- 3. Answering the questions ----------
+    rect rgb(238, 242, 255)
+        S->>Assess: Start the assessment
+        loop Part 1 aptitude questions, then Part 2 personality statements
+            S->>Assess: Select an answer
+            Assess->>Assess: Keep the answer in component state
+        end
+        S->>Assess: Submit the assessment
+        alt Some questions are unanswered
+            Assess-->>S: Highlight unanswered questions and show an error toast
+        end
+    end
+
+    %% ---------- 4. Scoring and saving ----------
+    rect rgb(243, 232, 255)
+        Assess->>Rec: submitAssessment(studentId, aptitudeAnswers, personalityAnswers)
+        Rec->>Rec: calculateAptitudeScores() for 4 areas
+        Rec->>Rec: calculatePersonalityScores() for 5 traits
+        Rec->>LS: saveResult(studentId, aptitudeScores, personalityScores)
+        LS-->>Rec: Saved AssessmentResult with id and completedAt
+        Rec-->>Assess: AssessmentResult
+        Assess->>LS: addNotification(studentId, results ready)
+        LS-->>Assess: Notification saved
+        Assess-->>S: Show results, charts and strengths
+    end
+
+    %% ---------- 5. Career recommendations ----------
+    rect rgb(238, 242, 255)
+        S->>UI: Open the Recommendations page
+        UI->>Rec: getRecommendationsForStudent(studentId)
+        Rec->>LS: Read profile, latest result, careers and courses
+        LS-->>Rec: Marks, interests, skills, scores and catalogue
+        Rec->>Rec: Score each career on marks, aptitude, personality, interests and skills
+        Rec->>Rec: Combine weighted scores, rank careers and build explanations
+        Rec-->>UI: Ranked recommendations with confidence level
+        UI-->>S: Display career cards with suitability percentages
+    end
+
+    Note over S,LS: All steps run inside the browser. There is no server, API or database.

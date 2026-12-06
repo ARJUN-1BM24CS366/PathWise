@@ -1,0 +1,57 @@
+stateDiagram-v2
+    %% ---------------------------------------------------------------
+    %% PathWise appointment lifecycle (state diagram).
+    %% Transitions mirror STATUS_TRANSITIONS and the role rules in
+    %% src/services/appointments.js. The Admin can perform every valid
+    %% transition, so "Admin" is only named where it is not obvious.
+    %% ---------------------------------------------------------------
+
+    state "In Progress" as InProgress
+
+    [*] --> Requested : Student books an appointment
+
+    Requested --> Pending : Counsellor starts the review
+    Requested --> Cancelled : Student or Admin cancels
+
+    Pending --> Approved : Counsellor or Admin approves
+    Pending --> Rejected : Counsellor or Admin rejects with a reason
+    Pending --> Cancelled : Student or Admin cancels
+
+    Approved --> Scheduled : Counsellor schedules the session
+    Approved --> Cancelled : Student, Counsellor or Admin cancels
+
+    Scheduled --> InProgress : Counsellor starts the session
+    Scheduled --> Cancelled : Student, Counsellor or Admin cancels
+
+    InProgress --> Completed : Counsellor completes the session
+
+    Rejected --> [*]
+    Completed --> [*]
+    Cancelled --> [*]
+
+    Requested : Student has submitted the request
+    Pending : Counsellor is reviewing the request
+    Approved : Request accepted, awaiting scheduling
+    Scheduled : Date and time confirmed
+    InProgress : Session is running
+    Completed : Session finished, summary saved
+    Rejected : Request declined, final state
+    Cancelled : Appointment withdrawn, final state
+
+    note right of InProgress
+        A CounsellingSession record is created when the session starts
+    end note
+
+    note right of Rejected
+        A reason is required to reject a request
+    end note
+
+    classDef active fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef failure fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef neutral fill:#f1f5f9,stroke:#64748b,color:#0f172a
+
+    class Requested,Pending,Approved,Scheduled,InProgress active
+    class Completed success
+    class Rejected failure
+    class Cancelled neutral
