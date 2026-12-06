@@ -1,7 +1,8 @@
 // src/pages/LandingPage.jsx
 // ---------------------------------------------------------------------------
 // Public home page (route "/").
-// Sections: navbar, hero, features, how it works, call to action, footer.
+// Sections: navbar (with the light/dark toggle), hero, features, how it
+// works, call to action, footer.
 // The numbers in the hero panel are read from the data files, so they always
 // match what the app really contains.
 // ---------------------------------------------------------------------------
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth, getHomePath } from '../context/AuthContext';
+import { ThemeToggle } from '../context/ThemeContext';
 import { Button } from '../components/ui';
 import { CAREERS, APTITUDE_DIMENSIONS, PERSONALITY_TRAITS } from '../data/careers';
 import { ASSESSMENT_COUNTS } from '../data/questions';
@@ -84,6 +86,7 @@ export default function LandingPage() {
             <a href="#how-it-works" className="btn btn-ghost btn-sm">
               How it works
             </a>
+            <ThemeToggle />
             {isAuthenticated ? (
               <Button to={getHomePath(user.role)} size="sm">
                 Go to Dashboard

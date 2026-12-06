@@ -1,7 +1,8 @@
 // src/components/DashboardLayout.jsx
 // ---------------------------------------------------------------------------
 // The shared app shell for Student, Counsellor and Admin: sidebar, topbar
-// (page title, notifications, user chip) and the page content area.
+// (page title, theme toggle, notifications, user chip) and the page content
+// area.
 //
 // It is used as a layout route in App.jsx:
 //   <Route element={<ProtectedRoute />}>
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { ThemeToggle } from '../context/ThemeContext';
 import {
   getNotificationsForUser,
   markNotificationRead,
@@ -234,6 +236,9 @@ export default function DashboardLayout() {
           </div>
 
           <div className="topbar-right">
+            {/* Light / dark mode */}
+            <ThemeToggle />
+
             {/* Notifications */}
             <div className="notif-wrapper" ref={notifRef}>
               <button
