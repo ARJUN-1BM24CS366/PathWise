@@ -55,28 +55,44 @@ const cleanText = (raw) =>
 
 // PDF: pdfjs-dist is loaded only when a PDF is chosen, so it does not slow
 // down the rest of the app.
+//
+// Two details that matter:
+//   - The LEGACY build is used because the standard build relies on very new
+//     browser features (such as Map.getOrInsertComputed) that many browsers
+//     do not have yet, which makes PDF reading fail.
+//   - A document is closed with loadingTask.destroy(). PDFDocumentProxy has no
+//     destroy() method in pdfjs-dist 6, and cleanup must never throw away text
+//     that was already read.
 const readPdf = async (file) => {
-  const pdfjs = await import('pdfjs-dist');
-  const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const worker = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
 
   const data = new Uint8Array(await file.arrayBuffer());
-  const pdf = await pdfjs.getDocument({ data }).promise;
+  const loadingTask = pdfjs.getDocument({ data });
 
-  const pages = [];
-  const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES);
-  for (let number = 1; number <= pageCount; number += 1) {
-    const page = await pdf.getPage(number);
-    const content = await page.getTextContent();
-    pages.push(
-      content.items
-        .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
-        .join('')
-    );
-    page.cleanup();
+  try {
+    const pdf = await loadingTask.promise;
+    const pages = [];
+    const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES);
+    for (let number = 1; number <= pageCount; number += 1) {
+      const page = await pdf.getPage(number);
+      const content = await page.getTextContent();
+      pages.push(
+        content.items
+          .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
+          .join('')
+      );
+      page.cleanup();
+    }
+    return pages.join('\n');
+  } finally {
+    try {
+      await loadingTask.destroy();
+    } catch (cleanupError) {
+      console.warn('PathWise: could not close the PDF after reading it', cleanupError);
+    }
   }
-  await pdf.destroy();
-  return pages.join('\n');
 };
 
 // DOCX: mammoth reads the text out of the Word file.
@@ -86,6 +102,24 @@ const readDocx = async (file) => {
   const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
   return result.value;
 };
+
+// Reading must never leave the spinner running forever.
+const READ_TIMEOUT_MS = 45000;
+
+const withTimeout = (promise, milliseconds) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('READ_TIMEOUT')), milliseconds);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
 
 // Reads a File object chosen by the student.
 // Returns { success: true, text } or { success: false, error }.
@@ -106,8 +140,8 @@ export const extractTextFromFile = async (file) => {
 
   try {
     let text;
-    if (extension === 'pdf') text = await readPdf(file);
-    else if (extension === 'docx') text = await readDocx(file);
+    if (extension === 'pdf') text = await withTimeout(readPdf(file), READ_TIMEOUT_MS);
+    else if (extension === 'docx') text = await withTimeout(readDocx(file), READ_TIMEOUT_MS);
     else text = await file.text();
 
     const cleaned = cleanText(text);
@@ -124,7 +158,11 @@ export const extractTextFromFile = async (file) => {
     if (error && error.name === 'PasswordException') {
       return fail('This PDF is password protected. Please remove the password and try again.');
     }
-    return fail('We could not read this file. Please check that it is not damaged, or paste your resume text instead.');
+    if (error && error.message === 'READ_TIMEOUT') {
+      return fail('Reading this file took too long. Please try a smaller file, or paste your resume text instead.');
+    }
+    const reason = error && error.message ? ` (${String(error.message).slice(0, 140)})` : '';
+    return fail(`We could not read this file${reason}. Please check that it is not damaged, or paste your resume text instead.`);
   }
 };
 
