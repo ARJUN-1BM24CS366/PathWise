@@ -31,6 +31,7 @@ classDiagram
         +bookAppointment(details) Appointment
         +cancelAppointment(id) Result
         +trackProgress(careerId) void
+        +checkResumeSkills() ResumeAnalysis
     }
 
     class Counsellor {
@@ -44,6 +45,7 @@ classDiagram
         +respondToRequest(appointmentId, decision) Result
         +manageSession(appointmentId) CounsellingSession
         +addNote(sessionId, content) CounsellingNote
+        +viewResumeMatch(studentId) ResumeAnalysis
     }
 
     class Admin {
@@ -185,6 +187,21 @@ classDiagram
         +markAsRead() void
     }
 
+    class ResumeAnalysis {
+        +String careerId
+        +String fileName
+        +String source
+        +String analysedAt
+        +String mode
+        +int totalSkills
+        +int matchPercent
+        +List~Object~ matched
+        +List~Object~ missing
+        +extractText(file) String
+        +analyze(text, career) ResumeAnalysis
+        +getCourseLinks(skill) List~String~
+    }
+
     %% ---------- Inheritance ----------
     User <|-- Student
     User <|-- Counsellor
@@ -194,6 +211,7 @@ classDiagram
     Student "1" *-- "1" StudentProfile : owns
     Appointment "1" *-- "0..1" CounsellingSession : starts
     CounsellingSession "1" *-- "0..*" CounsellingNote : contains
+    Student "1" *-- "0..1" ResumeAnalysis : owns
 
     %% ---------- Aggregation (parts exist independently) ----------
     Assessment "1" o-- "1..*" AssessmentQuestion : includes
@@ -208,6 +226,7 @@ classDiagram
     Counsellor "1" --> "0..*" Appointment : handles
     Counsellor "1" --> "0..*" CounsellingNote : writes
     User "1" --> "0..*" Notification : receives
+    ResumeAnalysis "0..*" --> "1" Career : checks skills of
 
     %% ---------- Dependencies (Admin manages catalogue and accounts) ----------
     Admin ..> Student : manages

@@ -36,6 +36,10 @@ flowchart LR
             UC_Cancel(["Cancel Appointment"])
             UC_History(["View Counselling History"])
             UC_Prep(["Track Career Preparation"])
+            UC_Goal(["Choose Career Goal"])
+            UC_Resume(["Check Resume Against Career Skills"])
+            UC_Upload(["Upload or Paste Resume"])
+            UC_Links(["Get Course Links for Missing Skills"])
         end
 
         subgraph CounsellorUC["Counsellor functions"]
@@ -45,6 +49,7 @@ flowchart LR
             UC_SRes(["Review Student Assessment Results"])
             UC_SRec(["View Student Career Recommendations"])
             UC_SProg(["Track Student Progress"])
+            UC_SResume(["View Student Resume Match"])
             UC_Review(["Review Appointment Request"])
             UC_Approve(["Approve Request"])
             UC_Reject(["Reject Request"])
@@ -77,6 +82,7 @@ flowchart LR
     Student --- UC_Track
     Student --- UC_History
     Student --- UC_Prep
+    Student --- UC_Resume
     Student --- UC_Notify
     Student --- UC_UML
 
@@ -87,6 +93,7 @@ flowchart LR
     Counsellor --- UC_SRes
     Counsellor --- UC_SRec
     Counsellor --- UC_SProg
+    Counsellor --- UC_SResume
     Counsellor --- UC_Review
     Counsellor --- UC_Sessions
     Counsellor --- UC_Notify
@@ -109,6 +116,8 @@ flowchart LR
     UC_Recs -.->|«include»| UC_Calc
     UC_Book -.->|«include»| UC_Avail
     UC_SAcad -.->|«include»| UC_Students
+    UC_Prep -.->|«include»| UC_Goal
+    UC_Resume -.->|«include»| UC_Upload
 
     %% ---------- Extend relationships (extension -> base) ----------
     UC_Marks -.->|«extend»| UC_Profile
@@ -121,6 +130,9 @@ flowchart LR
     UC_SRes -.->|«extend»| UC_SAcad
     UC_SRec -.->|«extend»| UC_SAcad
     UC_SProg -.->|«extend»| UC_SAcad
+    UC_SResume -.->|«extend»| UC_SAcad
+    UC_Resume -.->|«extend»| UC_Prep
+    UC_Links -.->|«extend»| UC_Resume
 
     NoteLogin -.- UC_Login
 
